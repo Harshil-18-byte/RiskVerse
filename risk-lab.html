@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Interactive Risk Lab — RiskVerse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="risklab-legacy-theme.css">
+<style>
+:root{
+  --bg:#07111a;
+  --bg2:#0b1722;
+  --panel:#0e1d2b;
+  --panel-2:#122638;
+  --line:rgba(122,164,196,.18);
+  --line-strong:rgba(122,164,196,.36);
+  --ink:#f0f5f8;
+  --muted:#a6bac7;
+  --soft:#7b95a7;
+  --teal:#79b1bb;
+  --teal-2:#9fc9c4;
+  --green:#91b19b;
+  --gold:#c1b182;
+  --copper:#b68b6b;
+  --slate:#5e7487;
+  --topic:#79b1bb;
+  --topic2:#c1b182;
+  --glow:rgba(121,177,187,.18);
+  --header-h:78px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#bgCanvas{position:fixed;inset:0;z-index:-5;width:100%;height:100%;display:block;background:radial-gradient(circle at 50% 12%, rgba(19,49,74,.7) 0%, rgba(10,20,31,.92) 52%, #07111a 100%)}
+.pageShade{position:fixed;inset:0;z-index:-4;pointer-events:none;background:
+  linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,0) 15%),
+  linear-gradient(180deg, rgba(7,17,26,.05), rgba(7,17,26,.45) 68%, rgba(7,17,26,.75) 100%)}
+.grain{position:fixed;inset:0;z-index:-3;pointer-events:none;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E")}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;background:linear-gradient(90deg, rgba(122,164,196,.06) 1px, transparent 1px),linear-gradient(180deg, rgba(122,164,196,.05) 1px, transparent 1px);background-size:112px 112px;mask-image:linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.02) 28%, rgba(0,0,0,0) 52%)}
+header{position:fixed;top:0;left:0;right:0;height:var(--header-h);display:flex;align-items:center;justify-content:space-between;padding:0 4.8vw;border-bottom:1px solid rgba(133,168,195,.12);backdrop-filter:blur(16px);background:linear-gradient(180deg, rgba(6,14,22,.86), rgba(6,14,22,.56));z-index:30}
+.brand{display:flex;align-items:center;gap:14px;font-weight:800;letter-spacing:-.06em}
+.brand .word{font-size:26px}
+.brand .mark{width:36px;height:36px;border-radius:11px;border:1px solid rgba(193,177,130,.34);display:grid;place-items:center;background:linear-gradient(135deg, rgba(193,177,130,.12), rgba(121,177,187,.1))}
+.brand .mark span{font-size:14px;color:var(--gold);font-weight:900;letter-spacing:.08em}
+.brand small{display:block;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.brandLogo{display:block;width:240px;height:56px;object-fit:contain;object-position:left center}
+nav{display:flex;gap:20px;align-items:center}
+nav a{font-size:13px;color:var(--muted);transition:color .2s}
+nav a:hover{color:#fff}
+.headCta{display:flex;gap:10px;align-items:center}
+.miniPill,.ghostBtn,.solidBtn,.outlineBtn{border-radius:999px;border:1px solid var(--line);padding:10px 14px;display:inline-flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.miniPill{color:var(--muted);background:rgba(10,24,37,.54)}
+.solidBtn{background:linear-gradient(180deg, rgba(193,177,130,.95), rgba(177,158,108,.92));color:#09131b;border-color:rgba(193,177,130,.55);font-weight:800;box-shadow:0 12px 28px rgba(0,0,0,.18)}
+.outlineBtn,.ghostBtn{background:rgba(14,29,43,.55);color:var(--ink)}
+.ghostBtn{padding:12px 17px;text-transform:none;letter-spacing:0;font-size:14px;border-radius:14px}
+main{padding-top:var(--header-h)}
+.screen{min-height:100svh;position:relative}
+.sectionWrap{width:min(1380px,92vw);margin:0 auto}
+.landing{display:grid;grid-template-columns:1.04fr .96fr;align-items:center;gap:4vw;padding:7.8vh 4.8vw 6vh;min-height:calc(100svh - var(--header-h))}
+.overline{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#b8c7cf;display:flex;gap:12px;align-items:center}
+.overline::before{content:"";width:36px;height:1px;background:rgba(193,177,130,.7)}
+.heroCopy h1{margin:14px 0 14px;font-size:clamp(68px,9vw,150px);letter-spacing:-.09em;line-height:.84;font-weight:820}
+.heroCopy h1 em{font-style:normal;color:var(--gold);font-weight:560}
+.heroCopy p{max-width:680px;font-size:18px;line-height:1.7;color:#c5d2d9}
+.heroActions{display:flex;gap:14px;flex-wrap:wrap;margin:30px 0 34px}
+.kpiRow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:800px}
+.kpi{padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg, rgba(14,29,43,.82), rgba(10,22,34,.74));backdrop-filter:blur(8px);min-height:100px}
+.kpi span{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#9fb2be;margin-bottom:14px}
+.kpi strong{font-size:clamp(24px,2.5vw,36px);letter-spacing:-.06em;display:block;margin-bottom:6px}
+.kpi p{font-size:12px;line-height:1.55;color:#96acb9;margin:0}
+.heroScene{position:relative;min-height:740px;display:flex;align-items:center;justify-content:center}
+.heroCard{position:relative;width:min(700px,100%);height:min(760px,82svh);border-radius:34px;border:1px solid rgba(121,177,187,.22);background:
+  linear-gradient(180deg, rgba(20,37,53,.95), rgba(10,21,31,.92) 48%, rgba(8,17,26,.9)),
+  radial-gradient(circle at 72% 18%, rgba(193,177,130,.08), transparent 26%);
+ box-shadow:0 30px 80px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.03);overflow:hidden}
+.heroCard::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg, rgba(121,177,187,.05) 1px, transparent 1px),linear-gradient(180deg, rgba(121,177,187,.04) 1px, transparent 1px);background-size:72px 72px;mask-image:linear-gradient(180deg, rgba(0,0,0,.6), transparent 72%)}
+.heroBadge{position:absolute;left:22px;top:20px;padding:8px 12px;border:1px solid rgba(193,177,130,.24);border-radius:999px;background:rgba(7,17,26,.5);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#bdcad0;z-index:2}
+.heroStatCol{position:absolute;left:22px;bottom:22px;display:grid;gap:10px;z-index:2;width:240px}
+.heroStat{padding:14px 14px;border-radius:15px;border:1px solid rgba(121,177,187,.18);background:rgba(10,22,33,.75);backdrop-filter:blur(10px)}
+.heroStat span{display:block;font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:#8fa5b4;margin-bottom:8px}
+.heroStat strong{display:block;font-size:28px;letter-spacing:-.06em;margin-bottom:4px}
+.heroStat p{margin:0;color:#9db1be;font-size:12px;line-height:1.55}
+.heroPanel{position:absolute;right:22px;top:22px;width:240px;display:grid;gap:10px;z-index:2}
+.panelInfo{padding:14px;border-radius:15px;border:1px solid rgba(121,177,187,.18);background:rgba(10,22,33,.72)}
+.panelInfo h3{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#94a8b6;margin:0 0 8px}
+.panelInfo p{font-size:13px;color:#c8d5db;line-height:1.6;margin:0}
+.panelGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.panelGrid div{padding:12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(121,177,187,.15)}
+.panelGrid span{display:block;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:#93a8b5;margin-bottom:6px}
+.panelGrid strong{font-size:18px;letter-spacing:-.05em}
+#landingModel{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sceneOrb{position:absolute;inset:auto 0 0 0;height:42%;pointer-events:none;background:radial-gradient(circle at 50% 8%, rgba(193,177,130,.07), transparent 48%), radial-gradient(circle at 50% 100%, rgba(121,177,187,.2), rgba(121,177,187,0) 56%)}
+.scroller{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#90a5b2;display:flex;flex-direction:column;align-items:center;gap:10px}
+.scroller::after{content:"";width:1px;height:46px;background:linear-gradient(180deg, rgba(193,177,130,.75), transparent)}
+.sectionIntro{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:28px}
+.sectionIntro .copy{max-width:720px}
+.sectionIntro .eyebrow{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#91a7b5;margin-bottom:10px}
+.sectionIntro h2{margin:0 0 10px;font-size:clamp(38px,5vw,78px);letter-spacing:-.08em;line-height:.93}
+.sectionIntro p{margin:0;color:#a9bec9;line-height:1.7}
+.statRibbon{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;min-width:360px}
+.statRibbon div{padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:rgba(10,22,34,.65)}
+.statRibbon span{display:block;font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:#8fa5b2;margin-bottom:6px}
+.statRibbon strong{font-size:26px;letter-spacing:-.06em}
+.showroom{padding:56px 4.8vw 34px;display:flex;flex-direction:column;justify-content:center}
+.showroomShell{position:relative;border-radius:32px;border:1px solid rgba(121,177,187,.18);overflow:hidden;background:linear-gradient(180deg, rgba(12,24,37,.9), rgba(7,17,26,.8));box-shadow:0 28px 70px rgba(0,0,0,.28)}
+.showroomShell::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%, var(--glow), transparent 44%);transition:background .6s ease}
+.showroomTop{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid rgba(121,177,187,.14);position:relative;z-index:2}
+.topLabel{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8fa5b1}
+.topIndex{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#afc0c9}
+.stage{position:relative;min-height:78svh;overflow:hidden;touch-action:pan-y}
+.headline{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:clamp(94px,16vw,230px);letter-spacing:-.11em;font-weight:850;opacity:.84;white-space:nowrap;line-height:.8;text-align:center;color:rgba(240,245,248,.82);pointer-events:none;transition:transform .6s ease, opacity .6s ease}
+.subline{position:absolute;left:50%;top:52%;transform:translateX(-50%);font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:#a5b9c5;pointer-events:none;white-space:nowrap}
+.objects{position:absolute;inset:0;perspective:1450px}
+.modelWrap{position:absolute;left:50%;top:54%;width:min(60vw,760px);aspect-ratio:1.55;transition:transform 1.25s cubic-bezier(.18,.75,.15,1), opacity 1.25s, filter 1.25s;transform:translate(-50%,-50%);filter:drop-shadow(0 30px 36px rgba(0,0,0,.4));pointer-events:none;will-change:transform,opacity,filter}
+.modelWrap canvas{width:100%;height:100%;display:block}
+.modelWrap[data-pos="0"]{z-index:4;opacity:1;transform:translate(-50%,-50%) scale(1)}
+.modelWrap[data-pos="-1"]{z-index:2;opacity:.34;filter:blur(5px) drop-shadow(0 20px 22px rgba(0,0,0,.48));transform:translate(-130%,-45%) scale(.58) rotateY(12deg)}
+.modelWrap[data-pos="1"]{z-index:2;opacity:.34;filter:blur(5px) drop-shadow(0 20px 22px rgba(0,0,0,.48));transform:translate(30%,-45%) scale(.58) rotateY(-12deg)}
+.modelWrap[data-pos="2"],.modelWrap[data-pos="-2"]{opacity:0;transform:translate(-50%,-50%) scale(.28)}
+.stageArrow{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:1px solid rgba(193,177,130,.4);background:rgba(193,177,130,.92);color:#09131b;display:grid;place-items:center;font-size:25px;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.22);transition:transform .2s, filter .2s}
+.stageArrow:hover{transform:translateY(-50%) scale(1.05);filter:brightness(1.06)}
+.stageArrow.prev{left:26px}.stageArrow.next{right:26px}
+.showroomBottom{position:relative;z-index:3;display:grid;grid-template-columns:1.15fr 1.3fr auto;gap:20px;align-items:center;margin:0 24px 24px;padding:18px 20px;border-radius:24px;border:1px solid rgba(121,177,187,.16);background:rgba(8,18,27,.72);backdrop-filter:blur(18px)}
+.showroomBottom h3{margin:0 0 6px;font-size:clamp(22px,2.6vw,36px);letter-spacing:-.06em}
+.showroomBottom p{margin:0;color:#a7bbc7;font-size:13px;line-height:1.65}
+.factGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.fact{padding-left:14px;border-left:1px solid rgba(121,177,187,.15)}
+.fact span{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8fa5b2;margin-bottom:6px}
+.fact strong{font-size:17px;letter-spacing:-.04em}
+.showroomActions{display:flex;flex-direction:column;gap:12px;align-items:flex-end}
+.dots{display:flex;gap:10px;justify-content:flex-end;align-items:center}
+.dot{width:18px;height:6px;border-radius:999px;border:0;background:rgba(255,255,255,.18);padding:0;transition:width .25s, background .25s}
+.dot.active{width:38px;background:var(--topic)}
+.autoBtn{border:0;background:none;color:#9cb0bc;font-size:12px;padding:0}
+.analytics,.lab,.framework,.glossarySec{padding:86px 4.8vw 18px}
+.cardGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{border:1px solid rgba(121,177,187,.16);border-radius:24px;background:linear-gradient(180deg, rgba(14,28,42,.82), rgba(10,20,30,.72));padding:24px;box-shadow:0 12px 28px rgba(0,0,0,.18)}
+.card h3{margin:0 0 6px;font-size:22px;letter-spacing:-.04em}
+.card p{margin:0 0 14px;color:#a9bec9;line-height:1.65;font-size:13px}
+.card .chartWrap{height:170px;border-radius:18px;border:1px solid rgba(121,177,187,.13);background:linear-gradient(180deg, rgba(8,18,28,.72), rgba(10,20,30,.42));display:grid;place-items:center;overflow:hidden;margin-bottom:14px}
+.card svg{width:100%;height:100%}
+.card button{border-radius:12px;border:1px solid rgba(121,177,187,.22);background:rgba(15,34,50,.74);padding:11px 14px;font-size:13px}
+.card button:hover{background:rgba(20,44,63,.78)}
+.miniStat{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+.miniStat span{padding:8px 10px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(121,177,187,.12);font-size:11px;color:#a8bcc7}
+.labGrid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.panel{border:1px solid rgba(121,177,187,.16);border-radius:24px;background:linear-gradient(180deg, rgba(14,28,42,.9), rgba(10,20,30,.78));padding:24px}
+.panel h3{margin:0 0 18px;font-size:23px;letter-spacing:-.04em}
+.panel > p{color:#a7bbc6;line-height:1.68;font-size:14px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.field.wide{grid-column:1/-1}
+label{font-size:12px;color:#aec1cc}
+input,select,textarea{width:100%;background:rgba(6,17,26,.88);border:1px solid rgba(121,177,187,.18);border-radius:14px;padding:12px 13px;color:#f1f6f8}
+textarea{min-height:92px;resize:vertical}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.result{padding:16px;border-radius:18px;background:rgba(6,17,26,.75);border:1px solid rgba(121,177,187,.15)}
+.result small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#88a0af;margin-bottom:10px}
+.result strong{display:block;font-size:clamp(22px,2.5vw,35px);letter-spacing:-.06em;line-height:1.05}
+.result.var strong{color:var(--green)}
+.result.es strong{color:var(--gold)}
+.note{margin:10px 0 0;color:#a8bcc8;font-size:13px;line-height:1.7}
+.formula{margin-top:14px;padding-top:14px;border-top:1px solid rgba(121,177,187,.12);font-size:13px;line-height:1.75;color:#d1dde3}
+.rangeMeta{display:flex;justify-content:space-between;font-size:12px;color:#9ab0bd;margin-top:4px}
+.inlineAction{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+.frameworkGrid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+.stack{display:grid;gap:16px}
+.process{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.stepCard{padding:20px;border-radius:22px;border:1px solid rgba(121,177,187,.14);background:rgba(12,25,38,.72)}
+.stepCard .num{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8ea5b1;margin-bottom:12px}
+.stepCard h4{margin:0 0 8px;font-size:20px;letter-spacing:-.04em}
+.stepCard p{margin:0;color:#a8bcc7;line-height:1.65;font-size:13px}
+.metricBoard{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.metricBoard .metric{padding:18px;border-radius:18px;background:rgba(6,17,26,.75);border:1px solid rgba(121,177,187,.14)}
+.metric span{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#89a0ae;margin-bottom:10px}
+.metric strong{font-size:28px;letter-spacing:-.06em}
+.terms{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.term{padding:18px;border-radius:18px;border:1px solid rgba(121,177,187,.14);background:rgba(12,25,38,.72)}
+.term h4{margin:0 0 8px;font-size:16px}.term p{margin:0;color:#a8bcc6;line-height:1.64;font-size:13px}
+.quizBox{margin-top:20px;padding:20px;border-radius:22px;border:1px solid rgba(193,177,130,.18);background:rgba(14,28,42,.78)}
+.quizBox h4{margin:0 0 14px;font-size:19px}
+.quizBox .options{display:flex;gap:10px;flex-wrap:wrap}.quizBox button{padding:10px 14px;border-radius:12px;border:1px solid rgba(121,177,187,.2);background:rgba(8,18,26,.72)}
+.quizBox p{min-height:22px;color:var(--gold);font-size:13px;margin:14px 0 0}
+footer{padding:28px 4.8vw 42px;color:#8ea5b3;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid rgba(121,177,187,.12);margin-top:26px}
+footer strong{color:#c0d0d7}
+.hidden{display:none !important}
+@media (max-width:1180px){
+  .landing{grid-template-columns:1fr;gap:24px;padding-top:28px}
+  .heroScene{min-height:640px}
+  .kpiRow{grid-template-columns:repeat(2,1fr)}
+  .cardGrid,.terms{grid-template-columns:repeat(2,1fr)}
+  .labGrid,.frameworkGrid{grid-template-columns:1fr}
+}
+@media (max-width:820px){
+  header{padding:0 4vw}
+  nav{display:none}
+  .headCta .miniPill{display:none}
+  .landing{padding:22px 4vw 26px}
+  .heroCopy h1{font-size:clamp(58px,15vw,110px)}
+  .heroCopy p{font-size:16px}
+  .kpiRow,.cardGrid,.process,.terms,.metricBoard{grid-template-columns:1fr}
+  .heroCard{height:560px;border-radius:26px}
+  .heroPanel{width:190px}
+  .heroStatCol{width:200px}
+  .sectionIntro{flex-direction:column;align-items:flex-start}
+  .statRibbon{grid-template-columns:1fr;min-width:0;width:100%}
+  .showroom{padding:34px 4vw 18px}
+  .stage{min-height:74svh}
+  .headline{font-size:clamp(68px,19vw,120px);top:34%}
+  .subline{top:46%;font-size:11px}
+  .modelWrap{width:82vw;top:52%}
+  .showroomBottom{grid-template-columns:1fr;gap:14px;margin:0 14px 14px;padding:16px}
+  .factGrid{grid-template-columns:1fr 1fr}
+  .showroomActions{align-items:flex-start}
+  .stageArrow{width:38px;height:38px;font-size:18px;top:44%}
+  .stageArrow.prev{left:12px}.stageArrow.next{right:12px}
+  .analytics,.lab,.framework,.glossarySec{padding:60px 4vw 12px}
+  .fields,.results{grid-template-columns:1fr}
+  footer{padding:24px 4vw 34px;flex-direction:column;align-items:flex-start}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto !important;animation:none !important;transition:none !important}}
+
+/* RiskLab refinement: flat, restrained V2 palette; no overlays on the hero model. */
+:root{--bg:#182425;--bg2:#141b1a;--panel:#233233;--panel-2:#314746;--line:#a2b8a22b;--line-strong:#a2b8a255;--ink:#f4f1e9;--muted:#c3cfca;--soft:#9daea7;--teal:#84a6b3;--teal-2:#a2b8a2;--green:#a2b8a2;--gold:#d8d5b3;--copper:#c08e77;--slate:#768b99;--topic:#a2b8a2;--topic2:#d8d5b3;--glow:transparent}
+body{font-family:Arial,Helvetica,sans-serif;background:#182425;color:var(--ink)}
+#bgCanvas{background:#182425}.pageShade{background:#18242522}.grain{opacity:.025}body::before{display:none}
+header{background:#182425f5;border-color:var(--line)}.brand{letter-spacing:-.035em}.brand .word{font-size:24px}.brand small{font-size:9px;letter-spacing:.13em}.brand .mark{background:#293b3d;border-color:#d8d5b350}nav a{color:#c3cfca}.miniPill,.outlineBtn,.ghostBtn{background:#293b3d}.solidBtn{background:#d8d5b3;color:#182425;border-color:#d8d5b3;box-shadow:none}.heroCopy h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:clamp(64px,8vw,118px);letter-spacing:-.055em;line-height:1.03}.heroCopy h1 em{font-weight:400;color:#d8d5b3}.heroCopy p{font-size:16px;color:#c3cfca;line-height:1.65}.landing{grid-template-columns:1fr 1fr;gap:5vw;padding-top:5vh;padding-bottom:5vh}.heroScene{min-height:0;align-items:stretch;flex-direction:column}.heroCard{width:100%;height:auto;min-height:0;display:grid;grid-template-rows:auto auto auto;gap:14px;padding:20px;background:#21302f;border-color:var(--line);border-radius:20px;overflow:hidden;box-shadow:0 18px 45px #0003}.heroCard::before,.sceneOrb{display:none}.heroBadge{position:static;justify-self:start;background:#182425;color:#d8d5b3;border-color:var(--line);font-size:10px}.heroPanel,.heroStatCol{position:static;width:auto;display:grid;gap:8px}.heroPanel{grid-template-columns:1fr auto;align-items:center}.heroPanel .panelInfo{grid-column:1/-1}.heroPanel .panelGrid{grid-template-columns:repeat(4,minmax(0,1fr));grid-column:1/-1}.heroPanel #lightSwitch{grid-column:1/-1;justify-self:end}.heroStatCol{grid-template-columns:repeat(3,minmax(0,1fr))}.heroStat,.panelInfo,.panelGrid div{background:#182425;border-color:var(--line);padding:10px;min-width:0}.heroStat strong{font-size:17px;letter-spacing:-.025em}.heroStat p,.panelInfo p{font-size:11px;line-height:1.45}.panelGrid strong{font-size:13px;letter-spacing:0;overflow-wrap:anywhere}.panelGrid span,.heroStat span{font-size:9px;letter-spacing:.09em}.panelInfo h3{font-size:11px}.heroCard #landingModel{position:static;width:100%;height:clamp(225px,31vw,410px);background:#1b2929;border:1px solid var(--line);border-radius:14px;display:block}.scroller{position:static;transform:none;margin-top:12px}.scroller::after{height:20px;background:#d8d5b3}.kpiRow{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi{min-height:0;background:#233233;border-color:var(--line);padding:14px}.kpi strong{font-size:22px;letter-spacing:-.025em}.kpi p{font-size:12px;color:#c3cfca}.kpi span{font-size:10px;margin-bottom:8px}.sectionIntro h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(32px,4vw,58px);font-weight:400;letter-spacing:-.035em;line-height:1.1}.sectionIntro p,.card p,.panel>p,.note,.term p,.stepCard p,.showroomBottom p{color:#c3cfca}.sectionIntro .eyebrow,.topLabel,.topIndex,.overline{color:#b8c6bf}.statRibbon div,.showroomShell,.card,.panel,.stepCard,.term,.quizBox{background:#233233;border-color:var(--line);box-shadow:none}.showroomShell::before{display:none}.showroomShell{background:#293b3d}.stage{min-height:clamp(330px,56vh,610px);transition:background-color 1.2s}.headline{font-family:Arial,Helvetica,sans-serif;font-weight:700;letter-spacing:-.055em;top:38%;font-size:clamp(85px,15vw,205px);color:#e5e7dc;opacity:.83}.subline{top:auto;bottom:15px;color:#c3cfca;letter-spacing:.14em;font-size:10px;z-index:5}.modelWrap{top:51%;width:min(57vw,690px)}.showroomBottom{background:#182425;border-color:var(--line)}.stageArrow{background:#d8e5c5;color:#182425;border-color:#d8e5c5}.card .chartWrap,.result,.metricBoard .metric,input,select,textarea{background:#182425;border-color:var(--line)}.card button,.quizBox button{background:#314746;border-color:var(--line)}.result.var strong{color:#d8e5c5}.result.es strong{color:#d8d5b3}.result strong,.statRibbon strong,.metric strong{letter-spacing:-.03em}.card h3,.panel h3,.stepCard h4,.showroomBottom h3{letter-spacing:-.025em}.result small,label,.fact span{color:#c3cfca}.chart{display:block;width:100%;height:auto;min-height:100px}.heroCard #lightSwitch{font-size:11px;padding:8px 12px}.heroCard.dim #landingModel{opacity:.55}.statRibbon{min-width:0}.statRibbon strong{font-size:19px}.showroom{scroll-margin-top:78px}.sectionWrap{max-width:1320px}.analytics,.lab,.framework,.glossarySec{padding-top:65px}.chartWrap svg text,.chart text{font-family:Arial,Helvetica,sans-serif}.modelWrap[data-pos="0"]{z-index:4}.modelWrap[data-pos="-1"],.modelWrap[data-pos="1"]{filter:blur(5px);opacity:.33}.showroomShell{overflow:hidden}.heroCard .panelInfo{padding:10px 12px}.showroomBottom .fact strong{font-size:15px}.heroStatCol .heroStat{min-width:0}
+@media(max-width:1100px){.landing{grid-template-columns:1fr 1fr;gap:3vw}.heroCard{padding:14px}.heroPanel .panelGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.heroStatCol{grid-template-columns:1fr}.heroStat p{display:none}.heroCopy h1{font-size:clamp(55px,8vw,90px)}.headCta .miniPill{display:none}}
+@media(max-width:820px){.landing{grid-template-columns:1fr;padding:30px 5vw}.heroScene{min-height:0}.heroCard{height:auto}.heroCard #landingModel{height:300px}.heroStatCol{grid-template-columns:repeat(3,minmax(0,1fr))}.heroStat strong{font-size:13px;overflow-wrap:anywhere}.heroStat span{font-size:8px}.heroCopy h1{font-size:clamp(55px,14vw,95px)}.modelWrap{width:84vw;top:51%}.stage{min-height:400px}.headline{font-size:clamp(72px,18vw,125px)}.subline{white-space:normal;text-align:center;width:75%}.statRibbon{grid-template-columns:repeat(3,minmax(0,1fr))}.statRibbon strong{font-size:15px}.statRibbon span{letter-spacing:.05em;font-size:9px}.headCta .outlineBtn{font-size:10px}.brand small{display:none}.heroCard .panelGrid strong{font-size:12px}.heroCopy p{font-size:15px}}
+
+/* Fit the landing composition to a normal desktop viewport, without covering the model. */
+@media(min-width:1101px){.landing{padding-top:28px;padding-bottom:28px}.heroCard{gap:10px;padding:16px}.heroCard #landingModel{height:clamp(250px,35vh,375px)}.heroPanel{gap:6px}.heroPanel .panelInfo{padding:9px 11px}.heroStatCol{gap:6px}.heroStat{padding:10px}.heroStat p{font-size:11px}.heroPanel .panelGrid div{padding:9px}.heroPanel #lightSwitch{padding:7px 10px}.heroScene{justify-content:center}.heroCopy h1{margin:12px 0}.heroActions{margin:23px 0}.showroom{padding-top:36px}.sectionIntro{margin-bottom:20px}.showroom .sectionIntro h2{font-size:clamp(32px,3.4vw,49px)}}
+@media(max-width:820px){:root{--header-h:112px}header{height:var(--header-h);flex-wrap:wrap;padding:10px 4vw;align-content:center;gap:10px}header nav{display:flex;order:3;width:100%;gap:17px;overflow-x:auto;padding:5px 0;white-space:nowrap}header nav a{font-size:12px;flex-shrink:0}.headCta .outlineBtn{padding:8px 10px}.heroCard #landingModel{height:275px}.heroScene{gap:8px}.statRibbon{gap:7px}.statRibbon div{padding:10px}.statRibbon strong{overflow-wrap:anywhere}.heroStatCol .heroStat p{display:block}.heroStatCol{grid-template-columns:1fr}.heroStat strong{font-size:15px}.heroStat span{font-size:10px}.heroStat p{font-size:11px}.showroom .sectionIntro{margin-bottom:16px}.showroomBottom .facts{min-width:0}}
+section[id]{scroll-margin-top:var(--header-h)}
+
+/* RiskVerse monochrome skin — presentation only; structure and behavior unchanged. */
+:root{--bg:#111213;--bg2:#18191a;--panel:#202122;--panel-2:#292b2c;--line:rgba(255,255,255,.13);--line-strong:rgba(255,255,255,.28);--ink:#f3f3ef;--muted:#b8b9b7;--soft:#8d8f90;--teal:#a6a8a9;--teal-2:#d0d1ce;--green:#deded9;--gold:#c4c5c2;--copper:#969899;--slate:#727577;--topic:#e0e0dc;--topic2:#9c9e9f;--glow:transparent}
+body,#bgCanvas{background:#111213;color:var(--ink)}#bgCanvas{filter:grayscale(1) contrast(1.08)}.pageShade{background:linear-gradient(180deg,transparent,#0a0a0bbb)}.grain{opacity:.045;filter:grayscale(1)}
+header{background:rgba(17,18,19,.94);border-color:var(--line);box-shadow:0 10px 30px #0007}.brandLogo{filter:grayscale(1) contrast(1.35) brightness(1.8)}nav a,.heroCopy p,.sectionIntro p,.card p,.panel>p,.note,.term p,.stepCard p,.showroomBottom p{color:#b8b9b7}
+.solidBtn,.stageArrow{background:linear-gradient(145deg,#f0f0ec,#a8aaab);color:#111;border-color:#e6e6e2;box-shadow:0 7px 0 #555,0 13px 24px #0008}.outlineBtn,.ghostBtn,.miniPill,.card button,.quizBox button{background:linear-gradient(145deg,#2c2e2f,#171819);border-color:#555;color:#eee;box-shadow:0 5px 0 #080909,0 10px 18px #0005}
+.heroCopy h1 em,.overline,.sectionIntro .eyebrow,.topLabel,.topIndex{color:#c9cac7}.kpi,.heroCard,.heroStat,.panelInfo,.panelGrid div,.statRibbon div,.showroomShell,.card,.panel,.stepCard,.term,.quizBox,.showroomBottom,.result,.metricBoard .metric{background:linear-gradient(145deg,#292b2c,#18191a);border-color:var(--line);box-shadow:12px 14px 30px #0007,-2px -2px 7px #ffffff0c}
+.heroCard #landingModel,.card .chartWrap,input,select,textarea{background:#151617;border-color:var(--line)}.heroBadge{background:#121314;color:#d7d7d3}.showroomShell{background:#191a1b}.showroomBottom{background:#151617}.stage{filter:grayscale(1)}
+canvas,.card svg,.chart{filter:grayscale(1) contrast(1.12)}.headline{color:#e8e8e4}.subline,.fact span,.result small,label,.metric span{color:#a9abaa}.result.var strong,.result.es strong,.quizBox p{color:#ededE8}.dot{background:#555}.dot.active{background:#e2e2de}.formula{color:#d5d6d3}
+
+/* Study-grade visual refresh: typography and color only. */
+:root{
+  --bg:#f4f1e8;--bg2:#ece7da;--panel:#fffdf8;--panel-2:#e8eef3;
+  --line:rgba(28,55,78,.16);--line-strong:rgba(28,55,78,.32);
+  --ink:#172b3a;--muted:#52697a;--soft:#758896;
+  --teal:#2e6f73;--teal-2:#5d8d88;--green:#39715b;
+  --gold:#b7791f;--copper:#a85d3d;--slate:#607b91;
+  --topic:#2e6f73;--topic2:#b7791f;--glow:rgba(46,111,115,.12)
+}
+body{font-family:"Aptos","Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+#bgCanvas{background:linear-gradient(180deg,#f8f6ef 0%,#f1ede2 100%)}
+.pageShade{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(226,219,202,.16))}
+.grain{opacity:.018}
+header{background:rgba(248,246,239,.94);border-color:var(--line);box-shadow:0 1px 0 rgba(28,55,78,.05)}
+.brand .mark{background:#173b55;border-color:#173b55}.brand .mark span{color:#fff8e8}
+nav a{color:var(--muted)}nav a:hover{color:#173b55}
+.miniPill,.outlineBtn,.ghostBtn{background:#fffdf8;color:#27465d}
+.solidBtn{background:#173b55;color:#fffdf8;border-color:#173b55}
+.heroCopy h1,.sectionIntro h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;color:#173b55}
+.heroCopy h1 em{color:#a86616}.heroCopy p{color:#40596b}
+.heroCard{background:#fffdf8;border-color:var(--line);box-shadow:0 18px 45px rgba(36,55,68,.12)}
+.heroBadge,.heroStat,.panelInfo,.panelGrid div,.showroomBottom,.card .chartWrap,.result,.metricBoard .metric,input,select,textarea{background:#f4f1e8;color:var(--ink);border-color:var(--line)}
+.heroCard #landingModel{background:#e8eef3}.kpi,.statRibbon div,.card,.panel,.stepCard,.term,.quizBox{background:#fffdf8;border-color:var(--line);box-shadow:0 8px 24px rgba(36,55,68,.06)}
+.showroomShell{background:#e8eef3;border-color:var(--line);box-shadow:0 18px 45px rgba(36,55,68,.10)}
+.headline{font-family:"Aptos Display","Segoe UI",Arial,sans-serif;color:#27465d}.subline{color:#52697a}
+.showroomBottom{background:rgba(255,253,248,.94)}
+.stageArrow{background:#173b55;color:#fffdf8;border-color:#173b55}
+.card button,.quizBox button{background:#e8eef3;color:#27465d;border-color:var(--line)}
+.card button:hover,.quizBox button:hover{background:#dbe5ec}
+.sectionIntro p,.card p,.panel>p,.note,.term p,.stepCard p,.showroomBottom p,.kpi p,.heroStat p,.panelInfo p{color:#52697a}
+.sectionIntro .eyebrow,.topLabel,.topIndex,.overline,.result small,label,.fact span,.kpi span,.heroStat span,.panelGrid span{color:#607687}
+.result.var strong{color:#39715b}.result.es strong{color:#a86616}
+.chartWrap svg text,.chart text{font-family:"Aptos","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+footer{color:#607687;border-color:var(--line)}footer strong{color:#27465d}
+.conceptLegend{display:flex;flex-wrap:wrap;gap:7px 12px;margin-top:12px}
+.legendItem{display:inline-flex;align-items:center;gap:7px;color:#40596b;font-size:11px;font-weight:650}
+.legendSwatch{width:10px;height:10px;border-radius:3px;background:var(--swatch);box-shadow:inset 0 0 0 1px rgba(23,43,58,.12)}
+.graphAnnotations{position:absolute;inset:0;z-index:6;pointer-events:none;font-family:"Aptos","Segoe UI",sans-serif}
+.graphNotice{position:absolute;left:18px;top:18px;padding:7px 10px;border-radius:9px;background:rgba(255,253,248,.88);border:1px solid rgba(28,55,78,.14);color:#52697a;font-size:10px;letter-spacing:.08em;text-transform:uppercase;backdrop-filter:blur(5px)}
+.graphTag{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);padding:7px 10px 7px 9px;border-radius:9px;background:rgba(255,253,248,.94);border:1px solid color-mix(in srgb,var(--tag) 48%,transparent);box-shadow:0 5px 16px rgba(23,43,58,.12);color:#20394b;font-size:11px;font-weight:750;white-space:nowrap}
+.graphTag::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--tag)}
+.graphAxis{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);color:#40596b;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+@media(max-width:820px){.graphTag{font-size:9px;padding:5px 7px}.graphNotice{font-size:8px}.graphAxis{bottom:28px;font-size:8px}}
+
+/* RiskLab academic type system. */
+body,button,input,select,textarea,.graphAnnotations{font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.heroCopy h1,.sectionIntro h2{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-optical-sizing:auto;font-weight:500}
+.headline{font-family:"Inter",ui-sans-serif,system-ui,sans-serif;font-weight:800}
+.formula,.result strong,.metric strong,.kpi strong,.statRibbon strong,.heroStat strong,.panelGrid strong,.fact strong,.rangeMeta,.chartWrap svg text,.chart text{font-family:"JetBrains Mono","SFMono-Regular",Consolas,monospace;font-variant-numeric:tabular-nums}
+.formula{letter-spacing:-.015em}
+
+/* Final monochrome authority: no layout, content, data or interaction changes. */
+:root{--bg:#111213;--bg2:#18191a;--panel:#202122;--panel-2:#292b2c;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.28);--ink:#f3f3ef;--muted:#b8b9b7;--soft:#8d8f90;--teal:#a6a8a9;--teal-2:#d0d1ce;--green:#deded9;--gold:#c4c5c2;--copper:#969899;--slate:#727577;--topic:#e0e0dc;--topic2:#9c9e9f;--glow:transparent}
+body,#bgCanvas{background:#111213;color:var(--ink)}#bgCanvas,.stage,canvas,.card svg,.chart{filter:grayscale(1) contrast(1.1)}.pageShade{background:linear-gradient(180deg,transparent,#090a0bcc)}.grain{opacity:.04;filter:grayscale(1)}
+header{background:rgba(17,18,19,.95);border-color:var(--line);box-shadow:0 10px 30px #0008}.brandLogo{filter:grayscale(1) contrast(1.4) brightness(1.8)}nav a,footer,.sectionIntro p,.card p,.panel>p,.note,.term p,.stepCard p,.showroomBottom p,.kpi p,.heroStat p,.panelInfo p{color:#b8b9b7}nav a:hover,footer strong{color:#fff}
+.heroCopy h1,.sectionIntro h2{color:#ededE9}.heroCopy h1 em{color:#9fa1a2}.heroCopy p{color:#bfc0be}.overline,.sectionIntro .eyebrow,.topLabel,.topIndex,.result small,label,.fact span,.kpi span,.heroStat span,.panelGrid span{color:#a5a7a7}
+.solidBtn,.stageArrow{background:linear-gradient(145deg,#f0f0ec,#a8aaab);color:#111;border-color:#ddd;box-shadow:0 7px 0 #555,0 13px 24px #0008}.outlineBtn,.ghostBtn,.miniPill,.card button,.quizBox button{background:linear-gradient(145deg,#303233,#18191a);color:#eee;border-color:#555;box-shadow:0 5px 0 #080909,0 10px 18px #0005}.card button:hover,.quizBox button:hover{background:#3b3d3e}
+.heroCard,.kpi,.heroStat,.panelInfo,.panelGrid div,.statRibbon div,.showroomShell,.card,.panel,.stepCard,.term,.quizBox,.showroomBottom,.result,.metricBoard .metric{background:linear-gradient(145deg,#292b2c,#18191a);color:var(--ink);border-color:var(--line);box-shadow:12px 14px 30px #0007,-2px -2px 7px #ffffff0c}.heroCard #landingModel,.card .chartWrap,input,select,textarea{background:#151617;color:#eee;border-color:var(--line)}.heroBadge{background:#121314;color:#d7d7d3}.showroomShell{background:#191a1b}.showroomBottom{background:#151617}.headline{color:#e8e8e4}.subline,.graphAxis,.legendItem{color:#a9abaa}.result.var strong,.result.es strong,.quizBox p{color:#ededE8}.dot{background:#555}.dot.active{background:#e2e2de}.formula{color:#d5d6d3}.graphNotice,.graphTag{background:rgba(30,31,32,.94);color:#ddd;border-color:#666}.legendSwatch,.graphTag::before{filter:grayscale(1)}
+body.labLanding #showroom,body.labLanding #analytics,body.labLanding #lab,body.labLanding #framework,body.labLanding #glossary{display:none!important}body.labLanding footer{margin-top:0}
+</style>
+<link rel="stylesheet" href="risklab-legacy-theme.css">
+</head>
+<body class="labLanding">
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+<div class="pageShade" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<header>
+  <a href="index.html" class="brand" aria-label="RiskVerse home"><img class="brandLogo" src="assets/riskverse-logo.png" alt="RiskVerse"></a>
+  <nav>
+    <a href="index.html">Portal</a>
+    <a href="risk-lab.html">Lab Home</a>
+    <a href="risk-lab-showroom.html">3D Showroom</a>
+    <a href="risk-lab-calculators.html">Calculators</a>
+    <a href="risk-lab-quant.html">Quant Studio</a>
+    <a href="risk-lab-markets.html">Markets Studio</a>
+    <a href="risk-lab-credit.html">Credit & Ops</a>
+    <a href="risk-lab-advanced.html">Advanced Models</a>
+    <a href="risk-lab-glossary.html">Glossary</a>
+  </nav>
+  <div class="headCta">
+    <span class="miniPill">Institutional risk learning</span>
+    <a class="outlineBtn" href="risk-lab-showroom.html">Start experience</a>
+  </div>
+</header>
+<main>
+  <section id="home" class="screen landing">
+    <div class="heroCopy">
+      <div class="overline">Financial risk education</div>
+      <h1>RISK<em>LAB</em></h1>
+      <p>
+        An interactive learning environment for <strong>Value at Risk</strong>, <strong>Expected Shortfall</strong>,
+        <strong>portfolio construction</strong>, <strong>volatility</strong> and <strong>backtesting</strong>.
+        Explore the concepts through spatial models, financial charts and interactive calculations.
+      </p>
+      <div class="heroActions">
+        <a class="solidBtn" href="risk-lab-showroom.html">Enter the 3D showroom</a>
+        <a class="ghostBtn" href="risk-lab-calculators.html">Open the calculation lab</a>
+      </div>
+      <div class="kpiRow">
+        <article class="kpi"><span>Modules</span><strong>05</strong><p>Explore the five market-risk domains.</p></article>
+        <article class="kpi"><span>Visual system</span><strong>3D</strong><p>Interactive mesh background, spatial models, and finance-oriented chart graphics.</p></article>
+        <article class="kpi"><span>Methods</span><strong>VaR / ES</strong><p>Normal and historical risk views, plus diversification and backtesting.</p></article>
+        <article class="kpi"><span>Theme</span><strong>Institutional</strong><p>Sage, slate and warm metallic accents.</p></article>
+      </div>
+    </div>
+    <div class="heroScene">
+      <div class="heroCard">
+        <div class="heroBadge">Interactive risk sculpture</div>
+        <canvas id="landingModel" aria-label="3D RiskVerse hero model"></canvas>
+        <div class="sceneOrb"></div>
+        <div class="heroPanel">
+          <div class="panelInfo">
+            <h3>Risk engine</h3>
+            <p>3D financial forms respond to your cursor while a market-structure background stays active across the whole website.</p>
+          </div>
+          <div class="panelGrid">
+            <div><span>Mode</span><strong>Learning</strong></div>
+            <div><span>Focus</span><strong>Market risk</strong></div>
+            <div><span>Visuals</span><strong>3D + charts</strong></div>
+            <div><span>Theme</span><strong>Finance</strong></div>
+          </div>
+          <button id="lightSwitch" class="ghostBtn" aria-pressed="true"><span>Ambient on</span></button>
+        </div>
+        <div class="heroStatCol">
+          <div class="heroStat"><span>Primary domains</span><strong>VaR · ES</strong><p>Probability thresholds and average tail loss.</p></div>
+          <div class="heroStat"><span>Portfolio view</span><strong>Allocation</strong><p>Weights, correlation and volatility combine to define diversification.</p></div>
+          <div class="heroStat"><span>Validation</span><strong>Backtesting</strong><p>Model quality improves when forecasts are challenged by realized outcomes.</p></div>
+        </div>
+      </div>
+      <div class="scroller">Scroll to explore</div>
+    </div>
+  </section>
+
+  <section id="showroom" class="screen showroom">
+    <div class="sectionIntro sectionWrap">
+      <div class="copy">
+        <div class="eyebrow">01 / the risk showroom</div>
+        <h2>Explore the core domains of market risk.</h2>
+        <p>Explore spatial representations of market risk and open the calculation lab to work with your own inputs.</p>
+      </div>
+      <div class="statRibbon">
+        <div><span>Navigation</span><strong>Swipe / scroll</strong></div>
+        <div><span>Animation</span><strong>3D</strong></div>
+        <div><span>Interaction</span><strong>Interactive</strong></div>
+      </div>
+    </div>
+    <div class="showroomShell sectionWrap">
+      <div class="showroomTop">
+        <div class="topLabel">Interactive concept carousel</div>
+        <div class="topIndex" id="topIndex">01 / 05</div>
+      </div>
+      <div class="stage" id="stage">
+        <div class="headline" id="headline">VaR</div>
+        <div class="subline" id="subline">value at risk / loss threshold / confidence</div>
+        <button class="stageArrow prev" id="prev" aria-label="Previous topic">←</button>
+        <button class="stageArrow next" id="next" aria-label="Next topic">→</button>
+        <div class="objects" id="objects"></div>
+        <div class="graphAnnotations" id="graphAnnotations" aria-live="polite"></div>
+      </div>
+      <div class="showroomBottom">
+        <div>
+          <h3 id="topicTitle">Value at Risk</h3>
+          <p id="topicCopy">How much could your portfolio lose over a chosen horizon at a specified confidence level?</p>
+          <div class="conceptLegend" id="colorLegend" aria-label="Graph color key"></div>
+        </div>
+        <div class="factGrid" id="factGrid"></div>
+        <div class="showroomActions">
+          <a class="solidBtn" href="#lab">Explore calculations</a>
+          <div class="dots" id="dots"></div>
+          <button class="autoBtn" id="autoBtn">Pause autoplay</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="analytics" class="analytics">
+    <div class="sectionIntro sectionWrap">
+      <div class="copy">
+        <div class="eyebrow">02 / visual analytics</div>
+        <h2>Financial risk visualisations.</h2>
+        <p>The theoretical distribution is a mathematical illustration. All portfolio, return and backtesting charts use your own inputs; they remain empty until data is available.</p>
+      </div>
+      <div class="statRibbon">
+        <div><span>Chart set</span><strong>06</strong></div>
+        <div><span>Risk views</span><strong>Tail + path</strong></div>
+        <div><span>Use</span><strong>Teaching</strong></div>
+      </div>
+    </div>
+    <div class="cardGrid sectionWrap" id="sampleGrid"></div>
+  </section>
+
+  <section id="lab" class="lab">
+    <div class="sectionIntro sectionWrap">
+      <div class="copy">
+        <div class="eyebrow">03 / the calculation lab</div>
+        <h2>Calculate and interpret risk.</h2>
+        <p>Enter your own data and assumptions. No portfolio, return history or backtesting results are preloaded.</p>
+      </div>
+      <div class="statRibbon">
+        <div><span>Normal model</span><strong>Parametric</strong></div>
+        <div><span>Historical data</span><strong>Your inputs</strong></div>
+        <div><span>Portfolio tools</span><strong>Interactive</strong></div>
+      </div>
+    </div>
+    <div class="labGrid sectionWrap">
+      <div class="stack">
+        <article class="panel">
+          <h3>Parametric VaR & Expected Shortfall</h3>
+          <p>Estimate loss thresholds under a normal-return assumption and compare them with the average loss in the tail beyond VaR.</p>
+          <div class="fields">
+            <div class="field"><label for="amount">Portfolio value (₹)</label><input id="amount" type="number" min="1"></div>
+            <div class="field"><label for="mean">Expected daily return (%)</label><input id="mean" type="number" step="0.01"></div>
+            <div class="field wide"><label for="vol">Daily volatility (%)</label><input id="vol" type="number" min="0" step="any" placeholder="Enter daily volatility"><div class="rangeMeta"><span>Daily standard deviation</span><strong id="volMeta">—</strong></div></div>
+            <div class="field"><label for="confidence">Confidence level</label><select id="confidence"><option value="" selected disabled>Choose confidence</option><option value="0.90">90%</option><option value="0.95">95%</option><option value="0.975">97.5%</option><option value="0.99">99%</option></select></div>
+            <div class="field"><label for="days">Horizon</label><select id="days"><option value="" selected disabled>Choose horizon</option><option value="1">1 day</option><option value="5">5 days</option><option value="10">10 days</option><option value="20">20 days</option></select></div>
+            <div class="field"><label for="method">Mode</label><select id="method"><option value="normal" selected>Normal model</option><option value="historical">Historical simulation</option></select></div>
+            <div class="field wide"><label for="hist">Historical daily returns (%) — chronological, simple returns</label><textarea id="hist" placeholder="Enter actual daily returns in percent, in chronological order, separated by commas or whitespace"></textarea></div>
+          </div>
+          <div class="results">
+            <div class="result var"><small>Value at risk</small><strong id="varOut">—</strong></div>
+            <div class="result es"><small>Expected shortfall</small><strong id="esOut">—</strong></div>
+          </div>
+          <svg id="distChart" class="chart" viewBox="0 0 420 180" aria-label="Loss distribution chart"></svg>
+          <p class="note" id="varNote"></p>
+          <div class="formula"><strong>Normal model:</strong> VaR = V(−μh + z<sub>c</sub>σ√h); ES = V(−μh + σ√h φ(z<sub>c</sub>)/(1−c)). μ and σ are daily return parameters, h is the horizon in days, c is confidence and V is the portfolio value. Historical mode uses the empirical loss quantile and fractional-tail average instead.</div>
+        </article>
+        <article class="panel">
+          <h3>Portfolio diversification studio</h3>
+          <p>Combine two asset sleeves and see how correlation changes the resulting volatility. You can also push the combined volatility into the VaR calculator above.</p>
+          <div class="fields">
+            <div class="field"><label for="weight">Weight in asset A (%)</label><input id="weight" type="number" min="0" max="100"></div>
+            <div class="field"><label for="corr">Correlation ρ</label><input id="corr" type="number" min="-1" max="1" step="0.05"></div>
+            <div class="field"><label for="aVol">Asset A volatility (%)</label><input id="aVol" type="number" min="0.1" step="0.1"></div>
+            <div class="field"><label for="bVol">Asset B volatility (%)</label><input id="bVol" type="number" min="0.1" step="0.1"></div>
+          </div>
+          <div class="results">
+            <div class="result"><small>Combined daily volatility</small><strong id="portVol">—</strong></div>
+            <div class="result"><small>Diversification benefit</small><strong id="benefit">—</strong></div>
+          </div>
+          <svg id="portChart" class="chart" viewBox="0 0 420 170" aria-label="Portfolio diversification chart"></svg>
+          <div class="inlineAction"><button class="ghostBtn" id="apply">Use combined volatility in VaR</button></div>
+          <p class="note" id="portNote"></p>
+        </article>
+      </div>
+      <div class="stack">
+        <article class="panel">
+          <h3>Backtesting quick check</h3>
+          <p>Compare observed breaches with expected breaches at the selected confidence level. Use non-overlapping observations matching the forecast horizon.</p>
+          <div class="fields">
+            <div class="field"><label for="observations">Observed days</label><input id="observations" type="number" min="1"></div>
+            <div class="field"><label for="breaches">Actual breaches</label><input id="breaches" type="number" min="0"></div>
+          </div>
+          <div class="results">
+            <div class="result"><small>Expected breaches</small><strong id="expected">—</strong></div>
+            <div class="result"><small>Observed breach rate</small><strong id="breachRate">—</strong></div>
+          </div>
+          <svg id="backChart" class="chart" viewBox="0 0 420 170" aria-label="Backtesting chart"></svg>
+          <p class="note" id="backNote"></p>
+        </article>
+        <article class="panel">
+          <h3>Method comparison</h3>
+          <p>Risk practitioners use multiple approaches because each method sees a different part of the problem.</p>
+          <div class="process">
+            <div class="stepCard"><div class="num">01 / Normal model</div><h4>Fast & transparent</h4><p>Works well when the return distribution is not too far from normal and assumptions are explicit.</p></div>
+            <div class="stepCard"><div class="num">02 / Historical</div><h4>Scenario-based</h4><p>Lets the observed data speak, but depends heavily on the available sample and market regime.</p></div>
+            <div class="stepCard"><div class="num">03 / Stress</div><h4>Beyond the average day</h4><p>Asks what happens under severe but plausible shocks that a simple quantile may not reveal.</p></div>
+            <div class="stepCard"><div class="num">04 / Backtesting</div><h4>Model discipline</h4><p>Checks whether the model’s frequency of breaches is credible once reality arrives.</p></div>
+          </div>
+          <div class="metricBoard" style="margin-top:16px">
+            <div class="metric"><span>Conceptual sequence</span><strong>Measure</strong></div>
+            <div class="metric"><span>Before investment</span><strong>Stress</strong></div>
+            <div class="metric"><span>During monitoring</span><strong>Track</strong></div>
+            <div class="metric"><span>After realization</span><strong>Validate</strong></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="framework" class="framework">
+    <div class="sectionIntro sectionWrap">
+      <div class="copy">
+        <div class="eyebrow">04 / a practical framework</div>
+        <h2>How the pieces fit together inside a risk process.</h2>
+        <p>RiskVerse is not only a set of definitions. It shows how risk ideas connect: from exposure and volatility, to loss measurement, to portfolio design, and finally to model validation.</p>
+      </div>
+      <div class="statRibbon">
+        <div><span>Flow</span><strong>4 steps</strong></div>
+        <div><span>Use case</span><strong>Portfolio risk</strong></div>
+        <div><span>Outcome</span><strong>Decision support</strong></div>
+      </div>
+    </div>
+    <div class="frameworkGrid sectionWrap">
+      <article class="panel">
+        <div class="process">
+          <div class="stepCard"><div class="num">Step 1</div><h4>Map exposures</h4><p>Identify what the portfolio owns, how large each position is, and which market factors drive those positions.</p></div>
+          <div class="stepCard"><div class="num">Step 2</div><h4>Estimate distribution</h4><p>Use volatility, correlation, scenario history or simulation to build a view of future profit and loss outcomes.</p></div>
+          <div class="stepCard"><div class="num">Step 3</div><h4>Measure tail risk</h4><p>Read VaR and Expected Shortfall from that distribution and compare them with portfolio limits.</p></div>
+          <div class="stepCard"><div class="num">Step 4</div><h4>Validate and refine</h4><p>Backtest the outputs, challenge assumptions, and update the model when it stops reflecting the market.</p></div>
+        </div>
+      </article>
+      <div class="stack">
+        <article class="panel">
+          <h3>Risk measurement principles</h3>
+          <p>Use a consistent loss convention, explicit assumptions and a defined time horizon. Compare model estimates with realised losses and consider the limits of the chosen method.</p>
+          <div class="miniStat">
+            <span>Loss convention</span>
+            <span>Time horizon</span>
+            <span>Model assumptions</span>
+            <span>Validation</span>
+          </div>
+        </article>
+        <article class="panel">
+          <h3>What to extend next</h3>
+          <p>Related methods to study include Monte Carlo simulation, stress testing, efficient frontier, factor decomposition, marginal VaR and risk-adjusted return ratios. These are not implemented calculators in this version.</p>
+          <div class="miniStat">
+            <span>Monte Carlo</span>
+            <span>Stress testing</span>
+            <span>Efficient frontier</span>
+            <span>Marginal VaR</span>
+            <span>CAPM / beta</span>
+            <span>Sharpe / Sortino</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="glossary" class="glossarySec">
+    <div class="sectionIntro sectionWrap">
+      <div class="copy">
+        <div class="eyebrow">05 / glossary & recall</div>
+        <h2>Build the vocabulary of risk.</h2>
+        <p>A short glossary helps the cinematic experience remain educational. These definitions are concise enough for a student and precise enough for a finance-oriented website.</p>
+      </div>
+      <div class="statRibbon">
+        <div><span>Glossary items</span><strong>12</strong></div>
+        <div><span>Quiz</span><strong>1</strong></div>
+        <div><span>Style</span><strong>Concise</strong></div>
+      </div>
+    </div>
+    <div class="terms sectionWrap" id="terms"></div>
+    <div class="quizBox sectionWrap">
+      <h4>Quick knowledge check</h4>
+      <div class="options">
+        <button data-answer="yes">Does 99% one-day VaR represent the maximum possible loss? — Yes</button>
+        <button data-answer="no">Does 99% one-day VaR represent the maximum possible loss? — No</button>
+      </div>
+      <p id="quizFeedback"></p>
+    </div>
+  </section>
+</main>
+<footer>
+  <div><strong>RiskVerse®</strong> · interactive financial risk laboratory</div>
+  <div>Educational estimates only — not investment advice or a production risk engine.</div>
+</footer>
+<script>
+const $ = id => document.getElementById(id);
+const topics = [
+  {
+    short:'VaR',
+    name:'Value at Risk',
+    subtitle:'value at risk / loss threshold / confidence',
+    description:'A probability-based estimate of how much a portfolio could lose over a chosen horizon at a specified confidence level.',
+    facts:[['Core idea','Loss threshold'],['Input set','σ · μ · time'],['Best paired with','Expected Shortfall']],
+    legend:[['#158f9c','Distribution'],['#f2aa32','VaR cutoff'],['#e85d5d','Losses beyond VaR']],
+    axis:'Probability distribution · loss severity increases →',
+    tags:[['Distribution','#158f9c','34%','40%'],['95% VaR cutoff','#f2aa32','62%','30%'],['5% tail losses','#e85d5d','75%','60%']],
+    theme:['#158f9c','#71d3dc','#f2aa32'],
+    glow:'rgba(121,177,187,.17)'
+  },
+  {
+    short:'ES',
+    name:'Expected Shortfall',
+    subtitle:'tail risk / average beyond var / extreme losses',
+    description:'Expected Shortfall measures the average loss in the worst tail beyond the VaR cutoff, making it more sensitive to extremes.',
+    facts:[['Core idea','Tail average'],['Strength','Captures severity'],['Best paired with','VaR & stress tests']],
+    legend:[['#7b61c9','Loss distribution'],['#f2aa32','VaR boundary'],['#e85d5d','Average tail loss']],
+    axis:'Tail severity beyond the VaR boundary →',
+    tags:[['Loss distribution','#337fbe','34%','40%'],['VaR boundary','#f2aa32','62%','30%'],['Expected Shortfall','#e85d5d','76%','60%']],
+    theme:['#7b61c9','#b7a7ea','#e85d5d'],
+    glow:'rgba(193,177,130,.17)'
+  },
+  {
+    short:'PM',
+    name:'Portfolio Construction',
+    subtitle:'allocation / correlation / diversification',
+    description:'Portfolio management is not only about returns. Weights, volatility and correlation determine how diversification changes total risk.',
+    facts:[['Core idea','Combine risks'],['Key driver','Correlation ρ'],['Primary outcome','Lower σ']],
+    legend:[['#2e9b68','Asset A'],['#337fbe','Asset B'],['#f2aa32','Combined portfolio']],
+    axis:'Portfolio weights · diversification through correlation',
+    tags:[['Asset A · 60%','#2e9b68','38%','42%'],['Asset B · 40%','#337fbe','64%','42%'],['Combined risk','#f2aa32','51%','68%']],
+    theme:['#2e9b68','#80cfaa','#337fbe'],
+    glow:'rgba(145,177,155,.18)'
+  },
+  {
+    short:'VOL',
+    name:'Volatility Surface',
+    subtitle:'dispersion / uncertainty / return variability',
+    description:'Volatility is the raw material of risk measurement. It shapes the dispersion of returns and drives many risk estimates.',
+    facts:[['Core idea','Dispersion'],['Common proxy','Standard deviation'],['Primary use','Scaling risk']],
+    legend:[['#337fbe','Volatility surface'],['#19a6a1','Return path'],['#f2aa32','Reference level']],
+    axis:'Return outcomes ← dispersion around the mean →',
+    tags:[['Higher dispersion','#337fbe','50%','31%'],['Mean return','#f2aa32','50%','61%'],['Lower probability','#19a6a1','74%','62%']],
+    theme:['#337fbe','#8bc9ee','#19a6a1'],
+    glow:'rgba(134,169,188,.18)'
+  },
+  {
+    short:'BT',
+    name:'Backtesting',
+    subtitle:'exceptions / model validation / coverage',
+    description:'Backtesting compares model forecasts with realized outcomes. It tells you whether the risk model is believable after the fact.',
+    facts:[['Core idea','Challenge the model'],['Metric','Breach count'],['Common question','Too many exceptions?']],
+    legend:[['#2e9b68','Expected breaches'],['#e85d5d','Observed breaches'],['#66798a','Validation baseline']],
+    axis:'Breach count · expected forecast versus realised outcome',
+    tags:[['Expected breaches','#2e9b68','37%','48%'],['Observed breaches','#e85d5d','64%','48%'],['Compare for model fit','#66798a','51%','27%']],
+    theme:['#2e9b68','#78d0a4','#e85d5d'],
+    glow:'rgba(182,139,107,.16)'
+  }
+];
+
+const objects = $('objects');
+const dots = $('dots');
+let current = 0, autoplay = !matchMedia("(prefers-reduced-motion: reduce)").matches, autoTimer = null;
+topics.forEach((t,i)=>{
+  const wrap = document.createElement('div');
+  wrap.className = 'modelWrap';
+  wrap.id = 'obj'+i;
+  wrap.dataset.pos = i===0 ? '0' : i===1 ? '1' : i===topics.length-1 ? '-1' : '2';
+  wrap.innerHTML = `<canvas id="model${i}" aria-label="${t.name} model"></canvas>`;
+  objects.appendChild(wrap);
+  const d = document.createElement('button');
+  d.className = 'dot'+(i===0?' active':'');
+  d.setAttribute('aria-label', `Go to ${t.name}`);
+  d.onclick = ()=> step(i);
+  dots.appendChild(d);
+});
+
+function relIndex(i,target,len){
+  let d = (i-target+len)%len;
+  if(d>len/2) d -= len;
+  return d;
+}
+function applyTheme(t){
+  document.documentElement.style.setProperty('--topic', t.theme[0]);
+  document.documentElement.style.setProperty('--topic2', t.theme[2]);
+  document.documentElement.style.setProperty('--glow', "rgba(46,111,115,.12)"); $("stage").style.background=["#dfe9ee","#ece4df","#e2e9ef","#eee7d9","#e1ebe5"][current];
+}
+function renderTopic(){
+  const t = topics[current];
+  applyTheme(t);
+  $('headline').textContent = t.short;
+  $('subline').textContent = t.subtitle;
+  $('topicTitle').textContent = t.name;
+  $('topicCopy').textContent = t.description;
+  $('colorLegend').innerHTML = t.legend.map(([color,label])=>`<span class="legendItem"><i class="legendSwatch" style="--swatch:${color}"></i>${label}</span>`).join('');
+  $('graphAnnotations').innerHTML = `<div class="graphNotice">Conceptual guide · enter data in the Lab for a live model</div>${t.tags.map(([label,color,x,y])=>`<span class="graphTag" style="--tag:${color};--x:${x};--y:${y}">${label}</span>`).join('')}<div class="graphAxis">${t.axis}</div>`;
+  $('topIndex').textContent = `${String(current+1).padStart(2,'0')} / ${String(topics.length).padStart(2,'0')}`;
+  $('factGrid').innerHTML = t.facts.map(f=>`<div class="fact"><span>${f[0]}</span><strong>${f[1]}</strong></div>`).join('');
+  [...objects.children].forEach((el,i)=>{
+    const r = relIndex(i,current,topics.length);
+    el.dataset.pos = String(Math.max(-2,Math.min(2,r)));
+  });
+  [...dots.children].forEach((d,i)=> d.classList.toggle('active', i===current));
+}
+function step(to){ current = (to+topics.length)%topics.length; renderTopic(); restartAuto(); }
+$('prev').onclick = ()=> step(current-1);
+$('next').onclick = ()=> step(current+1);
+function restartAuto(){ clearInterval(autoTimer); if(autoplay) autoTimer = setInterval(()=>{const r=$("stage").getBoundingClientRect(); if(r.top<innerHeight&&r.bottom>0)step(current+1)}, 6500); $('autoBtn').textContent = autoplay ? 'Pause autoplay' : 'Resume autoplay'; }
+$('autoBtn').onclick = ()=>{ autoplay=!autoplay; restartAuto(); };
+let dragX = null;
+$('stage').addEventListener('pointerdown', e=> dragX = e.clientX);
+window.addEventListener('pointerup', e=>{ if(dragX===null) return; const dx = e.clientX-dragX; if(Math.abs(dx)>60) step(current + (dx<0?1:-1)); dragX = null; });
+let wheelLock = 0;
+$('stage').addEventListener('wheel', e=>{ const delta = Math.abs(e.deltaX)>Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if(Math.abs(delta)<16) return; const r=$('stage').getBoundingClientRect(); if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&!e.shiftKey&&(r.top<parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h'))||r.bottom>innerHeight))return; e.preventDefault(); const now = performance.now(); if(now-wheelLock<850) return; wheelLock=now; step(current + (delta>0?1:-1)); }, {passive:false});
+window.addEventListener('keydown', e=>{if(e.target.matches("input,textarea,select")||$("stage").getBoundingClientRect().top>innerHeight||$("stage").getBoundingClientRect().bottom<0)return; if(e.key==='ArrowRight') step(current+1); if(e.key==='ArrowLeft') step(current-1); });
+renderTopic(); restartAuto();
+
+// Educational sample cards
+const sampleCards = [
+  ['Loss distribution','See the probability shape of losses and how VaR picks out a quantile-based loss threshold.',['Normal distribution','Tail highlighted']],
+  ['Tail loss focus','Shift from “where the threshold sits” to “how bad the tail becomes beyond it”.',['Expected Shortfall','Severe outcomes']],
+  ['Allocation mix','Your two asset weights, with the portfolio volatility calculated from your inputs.',['Asset mix','Correlation-aware']],
+  ['Historical return path','Plot your actual daily return series to inspect its variability.',['Return dispersion','σ dynamics']],
+  ['Backtesting exceptions','Compare the observed and expected numbers of exceptions using your backtesting inputs.',['Observed count','Expected count']],
+  ['Rolling risk monitor','Historical one-day VaR and ES over rolling windows of your returns.',['Rolling VaR','Rolling ES']]
+];
+$('sampleGrid').innerHTML = sampleCards.map((c,i)=>`<article class="card"><h3>${c[0]}</h3><p>${c[1]}</p><div class="chartWrap"><svg id="sampleChart${i}" viewBox="0 0 420 180" aria-label="${c[0]}"></svg></div><div class="miniStat">${c[2].map(x=>`<span>${x}</span>`).join('')}</div><div style="height:12px"></div><button data-link="${Math.min(i,4)}">Show this domain in the 3D carousel ↗</button></article>`).join('');
+document.querySelectorAll('[data-link]').forEach(b=>b.onclick=()=>{ step(+b.dataset.link); document.querySelector('#showroom').scrollIntoView({behavior:'smooth'}); });
+
+// Glossary
+const terms = [
+ ['Value at Risk (VaR)','A loss threshold such that losses are expected to exceed it only with a specified small probability over the chosen horizon.'],
+ ['Expected Shortfall (ES)','The average of loss quantiles over the worst 1 − confidence fraction of the distribution, including a fractional boundary observation for discrete samples.'],
+ ['Volatility (σ)','A measure of dispersion, commonly approximated by the standard deviation of returns.'],
+ ['Confidence level','The probability used to define a loss quantile, such as 95% or 99%.'],
+ ['Time horizon','The period over which gains and losses are measured, such as one day or ten days.'],
+ ['Correlation (ρ)','A standardized measure of how two return series move together.'],
+ ['Diversification','Reducing total portfolio risk by combining positions that are not perfectly correlated.'],
+ ['Historical simulation','A risk method that uses observed historical returns or profit-and-loss scenarios.'],
+ ['Parametric model','A risk model that assumes a distribution and estimates risk from its parameters.'],
+ ['Backtesting','Comparing model predictions with realized outcomes to assess whether a model is credible.'],
+ ['Stress testing','Assessing portfolio performance under severe but plausible market shocks.'],
+ ['Tail risk','The risk of extreme outcomes in the far end of a loss distribution.']
+];
+$('terms').innerHTML = terms.map(t=>`<article class="term"><h4>${t[0]}</h4><p>${t[1]}</p></article>`).join('');
+document.querySelectorAll('[data-answer]').forEach(btn=>btn.onclick=()=> $('quizFeedback').textContent = btn.dataset.answer==='no' ? 'Correct. VaR is a quantile threshold, not the maximum possible loss. Losses can exceed it.' : 'Not quite. VaR does not describe the maximum possible loss; it defines a probability-based threshold.');
+
+// Loss convention: positive loss, negative gain. No sample data or prefilled inputs.
+const zMap={'0.90':1.2815515655446,'0.95':1.6448536269515,'0.975':1.9599639845401,'0.99':2.3263478740408};
+const pdf=z=>Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);
+const num=id=>{const e=$(id);return e.value.trim()===''?NaN:Number(e.value)};
+const finite=(...x)=>x.every(Number.isFinite);
+const money=x=>Number.isFinite(x)?(x<0?'−':'')+'₹'+Math.abs(x).toLocaleString('en-IN',{maximumFractionDigits:2}):'—';
+const pct=x=>Number.isFinite(x)?x.toFixed(2)+'%':'—';
+function parseReturns(){const str=$('hist').value.trim();if(!str)return [];const tokens=str.split(/[\s,;]+/);const r=tokens.map(Number);return r.every(x=>Number.isFinite(x)&&x>=-100)?r.map(x=>x/100):null}
+function horizonLosses(r,d){if(!r||!Number.isInteger(d)||d<1||r.length<d)return [];const out=[];for(let i=d-1;i<r.length;i++){let v=1;for(let j=i-d+1;j<=i;j++)v*=1+r[j];if(!Number.isFinite(v))return [];out.push(1-v)}return out}
+function empirical(losses,c){if(!losses.length||!(c>0&&c<1))return null;let a=[...losses].sort((x,y)=>x-y),n=a.length,k=Math.max(0,Math.min(n-1,Math.ceil(c*n-1e-10)-1)),mass=(1-c)*n;let remain=mass,total=0;for(let i=n-1;i>=0&&remain>1e-10;i--){const w=Math.min(1,remain);total+=w*a[i];remain-=w}return {v:a[k],es:total/mass,n}}
+let combinedVol=NaN, modelState={};
+const col={ink:'#172b3a',muted:'#607687',grid:'#c5d0d7',sage:'#39715b',gold:'#b7791f',slate:'#607b91',copper:'#a85d3d'};
+function emptyChart(svg,txt){svg.innerHTML=`<text x="210" y="90" text-anchor="middle" font-size="12" fill="${col.muted}">${txt}</text>`}
+function plotDist(svg, state, conceptual=false, esOnly=false){if(!state){emptyChart(svg,'Enter the required risk inputs');return}const L=42,R=398,T=28,B=142;let xMin,xMax,curve=[],bins=[],v=state.v,es=state.es;
+ if(state.kind==='normal'){const {mu,sigma}=state;if(sigma<=0){emptyChart(svg,'Zero volatility: loss distribution is a point mass');return}xMin=mu-4.2*sigma;xMax=mu+Math.max(4.2,(es-mu)/sigma+.25)*sigma;for(let i=0;i<=180;i++){let x=xMin+(xMax-xMin)*i/180;curve.push([x,pdf((x-mu)/sigma)])}}
+ else {const a=state.losses;if(!a.length){emptyChart(svg,'Enter historical returns');return}xMin=Math.min(...a);xMax=Math.max(...a);if(xMin===xMax){emptyChart(svg,'Identical losses: distribution is a point mass');return}let n=Math.max(4,Math.min(24,Math.ceil(Math.sqrt(a.length))));let width=(xMax-xMin)/n;bins=Array.from({length:n},(_,i)=>({x:xMin+i*width,w:width,y:0}));a.forEach(x=>bins[Math.min(n-1,Math.floor((x-xMin)/width))].y++);}
+ const maxY=Math.max(...(curve.length?curve.map(p=>p[1]):bins.map(p=>p.y)),.0001), X=x=>L+(x-xMin)/(xMax-xMin)*(R-L),Y=y=>B-y/maxY*(B-T-10);let h=`<path d="M${L} ${T}V${B}H${R}" stroke="${col.grid}" fill="none"/>`;
+ if(curve.length){let path=curve.map(([x,y],i)=>`${i?'L':'M'}${X(x).toFixed(2)} ${Y(y).toFixed(2)}`).join(' ');h+=`<path d="${path} L${R} ${B}H${L}Z" fill="${col.sage}" opacity=".13"/><path d="${path}" stroke="${col.sage}" stroke-width="2.4" fill="none"/>`;if(Number.isFinite(v)){let a=[[v,pdf((v-state.mu)/state.sigma)],...curve.filter(p=>p[0]>v)];h+=`<path d="M${X(v)} ${B} ${a.map(p=>`L${X(p[0])} ${Y(p[1])}`).join(' ')} L${R} ${B}Z" fill="${col.copper}" opacity=".55"/>`}}
+ else for(let b of bins){let bx=X(b.x),bw=X(b.x+b.w)-bx;h+=`<rect x="${bx}" y="${Y(b.y)}" width="${Math.max(1,bw-1)}" height="${B-Y(b.y)}" fill="${col.sage}" opacity=".65"/>`;}
+ const marker=(x,label,color,y)=>Number.isFinite(x)&&x>=xMin&&x<=xMax?`<path d="M${X(x)} ${T}V${B}" stroke="${color}" stroke-dasharray="4 3"/><text x="${Math.min(R-4,Math.max(L+4,X(x)-5))}" y="${y}" fill="${color}" font-size="10" text-anchor="end">${label}</text>`:'';
+ h+=marker(v,'VaR',esOnly?col.muted:col.gold,15)+marker(es,'ES',esOnly?col.gold:col.copper,26);const fmt=x=>conceptual?x.toFixed(1):(x*100).toFixed(1)+'%';h+=`<text x="${L}" y="159" fill="${col.muted}" font-size="10">${fmt(xMin)}</text><text x="${R}" y="159" text-anchor="end" fill="${col.muted}" font-size="10">${fmt(xMax)}</text><text x="210" y="175" text-anchor="middle" fill="${col.muted}" font-size="10">${conceptual?'Standard normal loss (z)':'Portfolio loss (%)'}${state.kind==='historical'?' · empirical histogram':''}</text>`;svg.innerHTML=h;
+}
+function seriesChart(svg, series, title, axis){if(!series.length||!series[0].values.length){emptyChart(svg,'Enter chronological historical returns');return}let a=series.flatMap(s=>s.values),lo=Math.min(...a,0),hi=Math.max(...a,0);if(hi===lo){hi+=.01;lo-=.01}const L=44,R=405,T=28,B=142,X=(i,n)=>L+(R-L)*i/Math.max(1,n-1),Y=v=>B-(v-lo)/(hi-lo)*(B-T);let h=`<text x="${L}" y="16" fill="${col.ink}" font-size="11">${title}</text><path d="M${L} ${T}V${B}H${R}" fill="none" stroke="${col.grid}"/><path d="M${L} ${Y(0)}H${R}" stroke="${col.grid}" stroke-dasharray="4 4"/><text x="${L-4}" y="${T+4}" text-anchor="end" fill="${col.muted}" font-size="9">${pct(hi*100)}</text><text x="${L-4}" y="${B}" text-anchor="end" fill="${col.muted}" font-size="9">${pct(lo*100)}</text>`;for(const q of series){let pts=q.values.map((v,i)=>`${i?'L':'M'}${X(i,q.values.length)} ${Y(v)}`).join(' ');h+=`<path d="${pts}" fill="none" stroke="${q.color}" stroke-width="2"/>`;if(q.values.length===1)h+=`<circle cx="${X(0,1)}" cy="${Y(q.values[0])}" r="3" fill="${q.color}"/>`;}h+=`<text x="210" y="165" text-anchor="middle" font-size="10" fill="${col.muted}">${axis}</text>`;svg.innerHTML=h}
+function drawPortChart(w,rho,a,b,v){const svg=$('portChart');if(!finite(w,rho,a,b,v)){emptyChart(svg,'Enter weights, correlation and both volatilities');emptyChart($('sampleChart2'),'Enter portfolio inputs in the lab');return}const cx=86,cy=78,r=42,circ=2*Math.PI*r,wa=circ*w,max=Math.max(a,b,v,.0001);let h=`<circle cx="${cx}" cy="${cy}" r="${r}" stroke="${col.slate}" stroke-width="21" fill="none"/><circle cx="${cx}" cy="${cy}" r="${r}" stroke="${col.sage}" stroke-width="21" stroke-dasharray="${wa} ${circ}" transform="rotate(-90 ${cx} ${cy})" fill="none"/><text x="${cx}" y="${cy+4}" text-anchor="middle" fill="${col.ink}" font-size="13">${(w*100).toFixed(1)}%</text><text x="${cx}" y="143" text-anchor="middle" font-size="10" fill="${col.muted}">Weight A / B</text>`;[a,v,b].forEach((x,i)=>{let y=37+i*36;h+=`<text x="165" y="${y+11}" fill="${col.muted}" font-size="10">${['Asset A','Portfolio','Asset B'][i]}</text><rect x="230" y="${y}" width="${145*x/max}" height="13" fill="${[col.sage,col.gold,col.slate][i]}" rx="2"/><text x="400" y="${y+11}" text-anchor="end" fill="${col.ink}" font-size="10">${pct(x*100)}</text>`});svg.innerHTML=h;$('sampleChart2').innerHTML=h}
+function drawBackChart(n,b,ex){if(!finite(n,b,ex)){emptyChart($('backChart'),'Enter observations, breaches and confidence');emptyChart($('sampleChart4'),'Enter backtesting inputs in the lab');return}let m=Math.max(b,ex,1),h=`<path d="M45 140H395" stroke="${col.grid}"/>`;[ex,b].forEach((v,i)=>{let x=94+180*i,height=v/m*100;h+=`<rect x="${x}" y="${140-height}" width="78" height="${height}" fill="${i?col.copper:col.sage}" rx="3"/><text x="${x+39}" y="${130-height}" fill="${col.ink}" text-anchor="middle" font-size="13">${i?v:v.toFixed(2)}</text><text x="${x+39}" y="158" fill="${col.muted}" text-anchor="middle" font-size="11">${i?'Observed':'Expected'}</text>`});$('backChart').innerHTML=h;$('sampleChart4').innerHTML=h}
+function sampleUpdates(state,c,returns){const ideal={kind:'normal',mu:0,sigma:1,v:NaN,es:NaN};const zz=zMap[$('confidence').value];if(Number.isFinite(zz)){ideal.v=zz;ideal.es=pdf(zz)/(1-c)}plotDist($('sampleChart0'),state||ideal,!state);plotDist($('sampleChart1'),state||ideal,!state,true);if(returns&&returns.length){seriesChart($('sampleChart3'),[{values:returns,color:col.slate}],'Daily returns','Observation order');if(Number.isFinite(c)&&returns.length>=20){let v=[],es=[];for(let i=20;i<=returns.length;i++){let q=empirical(returns.slice(i-20,i).map(x=>-x),c);v.push(q.v);es.push(q.es)}seriesChart($('sampleChart5'),[{values:v,color:col.sage},{values:es,color:col.gold}],'VaR (sage) · ES (ivory)','Rolling 20 daily observations · one-day losses')}else emptyChart($('sampleChart5'),'Needs confidence and at least 20 daily returns')}else{emptyChart($('sampleChart3'),'Enter chronological historical returns');emptyChart($('sampleChart5'),'Enter chronological historical returns')}}
+function calculate(){const N=num('amount'),mu=num('mean')/100,sigma=num('vol')/100,c=num('confidence'),d=num('days'),method=$('method').value,returns=parseReturns();let VaR=NaN,ES=NaN,state=null,info='Enter portfolio value, confidence, horizon and the model inputs.';$('volMeta').textContent=pct(sigma*100);const valid=finite(N,c,d)&&N>0&&d>=1&&c>0&&c<1;
+ if(valid&&method==='normal'&&finite(mu,sigma)&&sigma>=0){let z=zMap[$('confidence').value],m=-mu*d,s=sigma*Math.sqrt(d);let v=m+z*s,es=m+pdf(z)/(1-c)*s;if(finite(v,es,N*v,N*es)){VaR=N*v;ES=N*es;state={kind:'normal',mu:m,sigma:s,v,es};info='Normal additive-return model: independent, identically distributed daily returns, constant mean and volatility. A negative loss estimate denotes a gain, not a zero risk floor.'}}
+ else if(valid&&method==='historical'){if(returns===null){info='Invalid return data. Enter finite simple returns (not below −100%).'}else{let a=horizonLosses(returns,d),q=empirical(a,c);if(q&&finite(N*q.v,N*q.es)){VaR=N*q.v;ES=N*q.es;state={kind:'historical',losses:a,v:q.v,es:q.es};info=`${q.n} overlapping ${d}-day compounded loss observations. VaR is the inverse empirical CDF; ES uses fractional tail mass. ${q.n*(1-c)<5?'Warning: fewer than five expected tail observations; estimates are statistically unstable. ':''}Overlapping observations are not independent.`}else info='Enter enough valid daily returns for the selected horizon.'}}
+ $('varOut').textContent=money(VaR);$('esOut').textContent=money(ES);$('varNote').textContent=info;$('hist').setAttribute('aria-invalid',String(returns===null));plotDist($('distChart'),state);modelState.risk=state;modelState.returns=returns;sampleUpdates(state,c,returns);backtest();refreshModels();}
+function portfolio(){const w=num('weight')/100,rho=num('corr'),a=num('aVol')/100,b=num('bVol')/100;const valid=finite(w,rho,a,b)&&w>=0&&w<=1&&rho>=-1&&rho<=1&&a>=0&&b>=0;combinedVol=valid?Math.sqrt(Math.max(0,w*w*a*a+(1-w)**2*b*b+2*w*(1-w)*rho*a*b)):NaN;let benefit=valid?w*a+(1-w)*b-combinedVol:NaN;$('portVol').textContent=pct(combinedVol*100);$('benefit').textContent=Number.isFinite(benefit)?Math.max(0,benefit*100).toFixed(2)+' pp':'—';$('portNote').textContent=valid?'Volatility reduction relative to weighted standalone volatilities, in percentage points. Two long-only assets; constant covariance.':'Enter valid weights (0–100%), correlation (−1 to +1) and non-negative volatilities.';$('apply').disabled=!valid;drawPortChart(valid?w:NaN,rho,a,b,combinedVol);modelState.port=valid?{w,rho,a,b,v:combinedVol}:null;refreshModels()}
+function backtest(){let n=num('observations'),b=num('breaches'),c=num('confidence');let ok=finite(n,b,c)&&Number.isInteger(n)&&Number.isInteger(b)&&n>0&&b>=0&&b<=n&&c>0&&c<1;let ex=ok?n*(1-c):NaN;$('expected').textContent=ok?ex.toFixed(2):'—';$('breachRate').textContent=ok?pct(b/n*100):'—';$('backNote').textContent=ok?'Expected breach count = observations × (1 − confidence). A difference from expectation alone is not a formal coverage or independence test.':'Enter valid whole-number counts and choose a confidence level in the risk calculator.';drawBackChart(ok?n:NaN,b,ex);modelState.back=ok?{n,b,ex}:null;refreshModels()}
+$('apply').onclick=()=>{if(Number.isFinite(combinedVol)){$('vol').value=String(combinedVol*100);$('method').value='normal';calculate();$('amount').focus()}};
+['amount','mean','vol','confidence','days','method','hist'].forEach(id=>$(id).addEventListener('input',calculate));['weight','corr','aVol','bVol'].forEach(id=>$(id).addEventListener('input',portfolio));['observations','breaches'].forEach(id=>$(id).addEventListener('input',backtest));
+
+// 3D engine helpers
+function rgb(r,g,b){ return [r,g,b]; }
+const C = {
+  teal: rgb(21,143,156),
+  teal2: rgb(39,184,190),
+  gold: rgb(242,170,50),
+  green: rgb(46,155,104),
+  copper: rgb(232,93,93),
+  slate: rgb(51,127,190),
+  steel: rgb(102,121,138),
+  steel2: rgb(30,57,78),
+  pale: rgb(218,234,240),
+  dark: rgb(18,42,59)
+};
+function mesh(){ return []; }
+function face(m,v,c){ m.push({v,c}); }
+function quad(m,a,b,c,d,col){ face(m,[a,b,c,d],col); }
+function box3(m,x,y,z,w,h,d,col){
+  const a=[x-w/2,y,z-d/2], b=[x+w/2,y,z-d/2], c=[x+w/2,y+h,z-d/2], d1=[x-w/2,y+h,z-d/2],
+        e=[x-w/2,y,z+d/2], f=[x+w/2,y,z+d/2], g=[x+w/2,y+h,z+d/2], h1=[x-w/2,y+h,z+d/2];
+  [[a,b,c,d1],[e,h1,g,f],[a,e,f,b],[d1,c,g,h1],[a,d1,h1,e],[b,f,g,c]].forEach(s=>face(m,s,col));
+}
+function prism(m,pts,y0,h,col){
+  const top = pts.map(p=>[p[0],y0+h,p[1]]), bot = pts.map(p=>[p[0],y0,p[1]]);
+  face(m, top, col);
+  face(m, [...bot].reverse(), col);
+  for(let i=0;i<pts.length;i++){
+    const j=(i+1)%pts.length;
+    quad(m, bot[i], bot[j], top[j], top[i], col);
+  }
+}
+function ringSectors(m,R,r,center,spans){
+  const [cx,cy,cz] = center;
+  const seg = 54;
+  spans.forEach(s=>{
+    const [a0,a1,col] = s;
+    for(let i=0;i<seg;i++){
+      const t0 = a0 + (a1-a0)*i/seg, t1 = a0 + (a1-a0)*(i+1)/seg;
+      const p1=[cx+Math.cos(t0)*R, cy, cz+Math.sin(t0)*R], p2=[cx+Math.cos(t1)*R, cy, cz+Math.sin(t1)*R], p3=[cx+Math.cos(t1)*r, cy, cz+Math.sin(t1)*r], p4=[cx+Math.cos(t0)*r, cy, cz+Math.sin(t0)*r];
+      const p1u=[p1[0],cy+.34,p1[2]], p2u=[p2[0],cy+.34,p2[2]], p3u=[p3[0],cy+.34,p3[2]], p4u=[p4[0],cy+.34,p4[2]];
+      quad(m,p1,p2,p3,p4,col); quad(m,p1u,p4u,p3u,p2u,col);
+      quad(m,p1,p1u,p2u,p2,col); quad(m,p2,p2u,p3u,p3,col); quad(m,p3,p3u,p4u,p4,col); quad(m,p4,p4u,p1u,p1,col);
+    }
+  });
+}
+function latheDisk(m,R,thick,col){
+  const pts=[]; for(let i=0;i<40;i++){ let a = Math.PI*2*i/40; pts.push([Math.cos(a)*R, Math.sin(a)*R]); } prism(m,pts,0,thick,col);
+}
+// Real XYZ geometry. Initial objects are mathematical/conceptual, not invented portfolios.
+function bevel(m,x,y,z,w,h,d,c){const b=Math.min(.09,h/3,w/5,d/5);box3(m,x,y+b,z,w,h-2*b,d,c);const ring=(W,D,Y)=>[[x-W/2,Y,z-D/2],[x+W/2,Y,z-D/2],[x+W/2,Y,z+D/2],[x-W/2,Y,z+D/2]];for(const [a,q] of [[ring(w-2*b,d-2*b,y),ring(w,d,y+b)],[ring(w,d,y+h-b),ring(w-2*b,d-2*b,y+h)]]){for(let i=0;i<4;i++){let j=(i+1)%4;quad(m,a[i],a[j],q[j],q[i],c)}face(m,q,c)} }
+function base(m){bevel(m,0,-.25,0,5.7,.22,3.45,C.steel2);bevel(m,0,-.03,0,5.45,.11,3.2,C.dark);for(let i=-2;i<=2;i++)box3(m,i,.085,0,.012,.012,3.03,C.steel);for(let j=-1;j<=1;j++)box3(m,0,.085,j,5.25,.012,.012,C.steel);}
+function tube(m,points,r,color){for(let i=0;i<points.length-1;i++){let a=points[i],b=points[i+1],dir=unit(sub(b,a)),u=unit(cross(dir,Math.abs(dir[1])>.9?[1,0,0]:[0,1,0])),v=cross(dir,u);for(let j=0;j<8;j++){let p=k=>{let t=k*Math.PI/4;return u.map((u0,q)=>r*(u0*Math.cos(t)+v[q]*Math.sin(t)))};let d=p(j),e=p(j+1),add=(x,y)=>x.map((v,k)=>v+y[k]);quad(m,add(a,d),add(a,e),add(b,e),add(b,d),color)}}}
+function riskMesh(es=false){let m=mesh();base(m);let conf=num('confidence'),z=zMap[$('confidence').value],state=modelState.risk;let zVis=Number.isFinite(z)?z:1.6448536269515,confVis=Number.isFinite(conf)?conf:.95,cut=zVis;let N=64,M=18;let hist=state&&state.kind==='historical';if(hist){let a=state.losses,lo=Math.min(...a),hi=Math.max(...a),w=(hi-lo||1)/20,bins=Array(20).fill(0);a.forEach(v=>bins[Math.min(19,Math.floor((v-lo)/w))]++);let max=Math.max(...bins,1);bins.forEach((v,i)=>bevel(m,-2.45+i*.25,.1,0,.21,1.95*v/max+.025,1.65,(lo+(i+.5)*w>=state.v)?C.copper:C.teal));if(hi>lo){let x=-2.55+5.1*(state.v-lo)/(hi-lo);box3(m,x,.1,-1.12,.025,2.2,.025,C.gold)}return m}
+ const pt=(i,j)=>{let z=-4+8*i/N,x=z*5.1/8,depth=-1.25+2.5*j/M,h=.1+2.2*Math.exp(-z*z/2);return [x,h,depth]};for(let i=0;i<N;i++)for(let j=0;j<M;j++){let t=-4+8*(i+.5)/N;quad(m,pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1),t>=cut?C.copper:es?C.slate:C.teal)}for(let i=0;i<N;i++){for(let j of [0,M]){let a=pt(i,j),b=pt(i+1,j);quad(m,a,b,[b[0],.1,b[2]],[a[0],.1,a[2]],(-4+8*(i+.5)/N)>=cut?C.copper:es?C.slate:C.teal)}}
+ let spine=Array.from({length:65},(_,i)=>pt(i,Math.floor(M/2)));tube(m,spine,.021,C.pale);{let x=zVis*5.1/8;box3(m,x,.1,-1.29,.028,2.2,.028,C.gold);box3(m,x,.1,1.29,.028,2.2,.028,C.gold);box3(m,x,2.3,0,.028,.028,2.6,C.gold);if(es){let ez=pdf(zVis)/(1-confVis),xx=ez*5.1/8;box3(m,xx,.1,0,.035,.11,2.6,C.copper)}}return m}
+function portfolioMesh(){let m=mesh();base(m);let w=modelState.port?.w;let displayW=Number.isFinite(w)?w:.60;let spans=[[0,Math.PI*2*displayW,C.green],[Math.PI*2*displayW,Math.PI*2,C.slate]].filter(a=>a[1]>a[0]);ringSectors(m,1.62,.92,[0,.5,0],spans);ringSectors(m,1.73,1.68,[0,.4,0],[[0,Math.PI*2,C.gold]]);ringSectors(m,.8,.72,[0,.22,0],[[0,Math.PI*2,C.pale]]);bevel(m,0,.1,0,.46,.36,.46,C.steel2);return m}
+function volMesh(){let m=mesh();base(m);let a=modelState.returns;if(a&&a.length>1){let r=a.slice(-100),mx=Math.max(...r.map(Math.abs),.00001);let p=r.map((v,i)=>[-2.5+5*i/(r.length-1),1.15+v/mx*.93,0]);tube(m,p,.055,C.slate);tube(m,[[-2.5,1.15,0],[2.5,1.15,0]],.018,C.pale);p.forEach(q=>box3(m,q[0],Math.min(q[1],1.15),0,.016,Math.abs(q[1]-1.15),.016,C.steel));}else{ // analytic surface showing standard-deviation geometry; no return series
+ let N=40,M=18,pt=(i,j)=>{let x=-2.45+4.9*i/N,z=-1.25+2.5*j/M;return[x,.15+1.8*Math.exp(-x*x/(.65+(j/M)*2.1)),z]};for(let i=0;i<N;i++)for(let j=0;j<M;j++)quad(m,pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1),C.slate);for(let j of [0,M])tube(m,Array.from({length:N+1},(_,i)=>pt(i,j)),.022,C.pale)}return m}
+function backMesh(){let m=mesh();base(m);let q=modelState.back||{ex:4,b:7};for(let x of [-1.3,1.3]){bevel(m,x,.1,0,1.3,.1,1.2,C.steel)}let max=Math.max(q.b,q.ex,1);bevel(m,-1.3,.2,0,1.0,2*q.ex/max+.01,.95,C.green);bevel(m,1.3,.2,0,1.0,2*q.b/max+.01,.95,C.copper);return m}
+function heroMesh(){let m=mesh();base(m);let N=64;let pts=Array.from({length:N+1},(_,i)=>{let z=-4+8*i/N;return[z*.63,.12+2.15*Math.exp(-z*z/2),0]});tube(m,pts,.075,C.teal2);for(let j of [-.47,.47]){let p=pts.map(q=>[q[0],q[1],j]);tube(m,p,.033,C.slate)}for(let i=0;i<N;i++)quad(m,pts[i].map((v,k)=>k===2?-.46:v),pts[i+1].map((v,k)=>k===2?-.46:v),pts[i+1].map((v,k)=>k===2?.46:v),pts[i].map((v,k)=>k===2?.46:v),C.teal);let ring=Array.from({length:97},(_,i)=>{let a=i*Math.PI*2/96;return[2.5*Math.cos(a),1.22+1.23*Math.sin(a),-.72]});tube(m,ring,.052,C.gold);return m}
+let meshes=[],heroModel;function refreshModels(){if(typeof geometryReady==='undefined'||!geometryReady)return;meshes=[riskMesh(false),riskMesh(true),portfolioMesh(),volMesh(),backMesh()]}
+
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function unit(v){ const l=Math.hypot(v[0],v[1],v[2])||1; return [v[0]/l,v[1]/l,v[2]/l]; }
+function sub(a,b){ return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]; }
+function cross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+const lightDir = unit([-0.65,1,-0.85]);
+function paint3(canvas, model, az, el, scaleMult=1, centerYFactor=.63){
+  const dpr = Math.min(2, window.devicePixelRatio||1);
+  const rect = canvas.getBoundingClientRect();
+  if(!rect.width || !rect.height) return;
+  const W = Math.round(rect.width*dpr), H = Math.round(rect.height*dpr); if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;} const ctx = canvas.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H);
+  const ca=Math.cos(az), sa=Math.sin(az), ce=Math.cos(el), se=Math.sin(el), scale = Math.min(W*.145,H*.255)*scaleMult, centerY = H*centerYFactor;
+  const shadow = ctx.createRadialGradient(W*.5, centerY+H*.14, 0, W*.5, centerY+H*.14, W*.33);
+  shadow.addColorStop(0,'rgba(0,0,0,.55)'); shadow.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.save(); ctx.translate(W*.5, centerY+H*.14); ctx.scale(1,.22); ctx.translate(-W*.5,-(centerY+H*.14)); ctx.fillStyle=shadow; ctx.fillRect(0,0,W,H*2); ctx.restore();
+  function trans(v){ const x=v[0]*ca-v[2]*sa, z=v[0]*sa+v[2]*ca; return [x, v[1]*ce+z*se, -v[1]*se+z*ce]; }
+  const polys = model.map(f=>{ const vs=f.v.map(trans), depth = vs.reduce((s,v)=>s+v[2],0)/vs.length; return {vs,depth,col:f.c}; }).sort((a,b)=>b.depth-a.depth);
+  for(const f of polys){
+    const n = unit(cross(sub(f.vs[1],f.vs[0]), sub(f.vs[2], f.vs[0])));
+    const diff = Math.max(.12, Math.abs(n[0]*lightDir[0]+n[1]*lightDir[1]+n[2]*lightDir[2]));
+    const sh = .56 + .52*diff; const spec = Math.pow(diff,18)*22;
+    const col = f.col.map(v=>Math.min(255, Math.round(v*sh+7+spec)));
+    ctx.beginPath();
+    f.vs.forEach((v,i)=>{ const p = 9.2/(9.2+v[2]); const x = W/2 + v[0]*scale*p, y = centerY - v[1]*scale*p; i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+    ctx.closePath();
+    ctx.fillStyle = `rgb(${col.join(',')})`; ctx.fill();
+    ctx.strokeStyle = `rgba(${col.map(v=>Math.max(0,v-32)).join(',')},.12)`; ctx.lineWidth = dpr*.35; ctx.stroke();
+  }
+}
+// background 3D market space
+const bg = $('bgCanvas');
+let pointerX=0, pointerY=0, targetX=0, targetY=0, targetHeroX=0, targetHeroY=0, liveX=0, liveY=0, heroX=0, heroY=0;
+window.addEventListener('pointermove', e=>{ targetX=(e.clientX/innerWidth-.5); targetY=(e.clientY/innerHeight-.5); });
+window.addEventListener('pointerleave', ()=>{ targetX=0; targetY=0; });
+$('showroom').addEventListener('pointermove', e=>{ const r=$('showroom').getBoundingClientRect(); pointerX=(e.clientX-r.left)/r.width-.5; pointerY=(e.clientY-r.top)/r.height-.5; });
+$('showroom').addEventListener('pointerleave', ()=>{ pointerX=0; pointerY=0; });
+$('landingModel').parentElement.addEventListener('pointermove', e=>{ const r=e.currentTarget.getBoundingClientRect(); targetHeroX=(e.clientX-r.left)/r.width-.5; targetHeroY=(e.clientY-r.top)/r.height-.5; });
+$('landingModel').parentElement.addEventListener('pointerleave', ()=>{ targetHeroX=0; targetHeroY=0; });
+function drawBackground(t){const dpr=Math.min(1.5,devicePixelRatio||1),W=Math.round(innerWidth*dpr),H=Math.round(innerHeight*dpr);if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H}const ctx=bg.getContext('2d');ctx.fillStyle='#f4f1e8';ctx.fillRect(0,0,W,H);liveX+=(targetX-liveX)*.07;liveY+=(targetY-liveY)*.07;const az=reduce?0:liveX*.32,phase=reduce?0:t/7000,scroll=reduce?0:Math.min(scrollY/innerHeight,5)*.07;
+ const project=(x,y,z)=>{let X=x*Math.cos(az)-z*Math.sin(az),Z=x*Math.sin(az)+z*Math.cos(az)+10,p=7/Z;return[W/2+X*W*.13*p,H*(.48+liveY*.05+scroll*.06)-y*H*.13*p+z*H*.035]};ctx.lineWidth=dpr*.8;for(let z=0;z<13;z++){ctx.beginPath();for(let x=-9;x<=9;x++){let a=project(x,0,z*.6);x===-9?ctx.moveTo(...a):ctx.lineTo(...a)}ctx.strokeStyle='rgba(162,184,162,.11)';ctx.stroke()}for(let x=-10;x<=10;x++){ctx.beginPath();for(let z=0;z<13;z++){let a=project(x,0,z*.6);z===0?ctx.moveTo(...a):ctx.lineTo(...a)}ctx.strokeStyle='rgba(132,166,179,.09)';ctx.stroke()}
+ // Analytic wireframe surface, not fabricated market history.
+ for(let j=0;j<5;j++){ctx.beginPath();for(let i=0;i<=65;i++){let x=-7+i*14/65,z=2+j*.95,y=.45+1.9*Math.exp(-((x-phase%1)**2)/(4+j*.7));let p=project(x,y,z);i===0?ctx.moveTo(...p):ctx.lineTo(...p)}ctx.strokeStyle=j%2?'rgba(216,213,179,.12)':'rgba(162,184,162,.16)';ctx.stroke()}
+}
+var geometryReady=true;heroModel=heroMesh();refreshModels();portfolio();calculate();let last=0;
+function frame(ts){if(ts-last>=42){last=ts;drawBackground(ts);heroX+=(targetHeroX-heroX)*.07;heroY+=(targetHeroY-heroY)*.07;const isVisible=el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight};if(isVisible($('landingModel')))paint3($('landingModel'),heroModel,-.36+(reduce?0:Math.sin(ts/3000)*.13+heroX*.42),.34+(reduce?0:heroY*.16),1.0,.70);if(isVisible($('stage'))){for(let i=0;i<meshes.length;i++){if(Math.abs(+$('obj'+i).dataset.pos)<=1)paint3($('model'+i),meshes[i],-.46+(reduce?0:Math.sin(ts/3200)*.10+pointerX*.28),.36+(reduce?0:pointerY*.14),1,.68)}}}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+$('lightSwitch').onclick=()=>{let card=$('landingModel').parentElement,dim=card.classList.toggle('dim');$('lightSwitch').setAttribute('aria-pressed',String(!dim));$('lightSwitch').querySelector('span').textContent=dim?'Ambient off':'Ambient on'};
+
+// smooth anchor offsets for fixed header
+for(const a of document.querySelectorAll('a[href^="#"]')){
+  a.addEventListener('click', e=>{
+    const id = a.getAttribute('href'); if(id.length<2) return; const el = document.querySelector(id); if(!el) return; e.preventDefault(); const y = el.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')); window.scrollTo({top:y, behavior:'smooth'}); history.pushState(null,'',id);
+  });
+}
+</script>
+</body>
+</html>
